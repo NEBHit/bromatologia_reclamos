@@ -129,3 +129,14 @@ bromatologia_reclamos/
 
 ---
 
+## Subir cambios a GitHub
+
+Cada vez que realices modificaciones en el proyecto y quieras guardarlas en GitHub, ejecutá estos 3 comandos en la terminal dentro de la carpeta del proyecto:
+
+```bash
+git add .
+git commit -m "Descripción breve del cambio"
+git push
+```
+
+
