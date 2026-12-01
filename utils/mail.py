@@ -1,22 +1,41 @@
 import html
 import os
 import smtplib
+from email.header import Header
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formataddr, formatdate, make_msgid
 from typing import Optional
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
-# Variables de entorno
-SMTP_SERVER = os.getenv("MAIL_SERVER")
-SMTP_PORT = int(os.getenv("MAIL_PORT", 25))
-MAIL_USERNAME = (os.getenv("MAIL_USERNAME") or "").strip()
-MAIL_PASSWORD = os.getenv("MAIL_PASSWORD") or ""
-MAIL_TLS = str(os.getenv("MAIL_TLS", "False")).strip().lower() in ("true", "1", "yes")
-MAIL_SSL = str(os.getenv("MAIL_SSL", "False")).strip().lower() in ("true", "1", "yes")
-REMITENTE = os.getenv("MAIL_FROM") or MAIL_USERNAME or "bromatologia@9dejulio.gov.ar"
-COPIA_A = (os.getenv("MAIL_CC") or "").strip()
+
+def _cargar_config_smtp():
+    """Recarga las variables SMTP desde .env para reflejar cambios sin reiniciar uvicorn."""
+    load_dotenv(override=True)
+    smtp_server = (os.getenv("MAIL_SERVER") or "").strip()
+    smtp_port = int(os.getenv("MAIL_PORT", 25))
+    mail_user = (os.getenv("MAIL_USERNAME") or "").strip()
+    mail_pass = os.getenv("MAIL_PASSWORD") or ""
+    mail_tls = str(os.getenv("MAIL_TLS", "False")).strip().lower() in ("true", "1", "yes")
+    mail_ssl = str(os.getenv("MAIL_SSL", "False")).strip().lower() in ("true", "1", "yes")
+    remitente = (os.getenv("MAIL_FROM") or mail_user or "bromatologia@9dejulio.gov.ar").strip()
+    copia_a = (os.getenv("MAIL_CC") or "").strip()
+    return smtp_server, smtp_port, mail_user, mail_pass, mail_tls, mail_ssl, remitente, copia_a
+
+
+# Variables iniciales (compatibilidad)
+(
+    SMTP_SERVER,
+    SMTP_PORT,
+    MAIL_USERNAME,
+    MAIL_PASSWORD,
+    MAIL_TLS,
+    MAIL_SSL,
+    REMITENTE,
+    COPIA_A,
+) = _cargar_config_smtp()
 
 encabezadoMail = """
 <h3 style="color: #00897b; margin-top: 0; font-size: 1.15rem; text-transform: uppercase; letter-spacing: -0.01em;">
@@ -52,37 +71,42 @@ def _enviar_correo_base(
     if not dest_limpio or "@" not in dest_limpio:
         return
 
+    smtp_server, smtp_port, mail_user, mail_pass, mail_tls, mail_ssl, remitente, copia_a = _cargar_config_smtp()
+
     msg = MIMEMultipart("alternative")
-    msg["From"] = f"Bromatología 9 de Julio <{REMITENTE}>"
+    msg["From"] = formataddr((str(Header("Bromatología 9 de Julio", "utf-8")), remitente))
     msg["To"] = dest_limpio
-    if incluir_copia and COPIA_A and COPIA_A.lower() != dest_limpio.lower():
-        msg["Cc"] = COPIA_A
-    msg["Subject"] = asunto
+    if incluir_copia and copia_a and copia_a.lower() != dest_limpio.lower():
+        msg["Cc"] = copia_a
+    msg["Subject"] = str(Header(asunto, "utf-8"))
+    msg["Date"] = formatdate(localtime=True)
+    dominio_remitente = remitente.split("@")[-1] if "@" in remitente else "9dejulio.gov.ar"
+    msg["Message-ID"] = make_msgid(domain=dominio_remitente)
 
     msg.attach(MIMEText(cuerpo_plano, "plain", "utf-8"))
     msg.attach(MIMEText(cuerpo_html, "html", "utf-8"))
 
     try:
-        smtp_cls = smtplib.SMTP_SSL if MAIL_SSL else smtplib.SMTP
-        with smtp_cls(SMTP_SERVER, SMTP_PORT, timeout=15) as server:
-            if MAIL_TLS and not MAIL_SSL:
+        smtp_cls = smtplib.SMTP_SSL if mail_ssl else smtplib.SMTP
+        with smtp_cls(smtp_server, smtp_port, timeout=15) as server:
+            if mail_tls and not mail_ssl:
                 server.ehlo()
                 server.starttls()
                 server.ehlo()
-            if MAIL_USERNAME and MAIL_PASSWORD:
-                server.login(MAIL_USERNAME, MAIL_PASSWORD)
+            if mail_user and mail_pass:
+                server.login(mail_user, mail_pass)
 
             rechazados = server.send_message(msg)
 
+        cc_info = f" (CC: {copia_a})" if ("Cc" in msg) else ""
         if rechazados:
             print(
-                f" [ADVERTENCIA SMTP] Algunos destinatarios fueron rechazados para '{asunto}': {rechazados}"
+                f" [ADVERTENCIA SMTP] Para '{asunto}' (To: {dest_limpio}{cc_info}) - Destinatarios rechazados: {rechazados}"
             )
         else:
-            cc_info = f" (CC: {COPIA_A})" if ("Cc" in msg) else ""
             print(f" Correo enviado exitosamente a {dest_limpio}{cc_info} - Asunto: '{asunto}'")
     except Exception as e:
-        print(f" Error al enviar correo SMTP a {dest_limpio}: {e}")
+        print(f" Error al enviar correo SMTP a {dest_limpio} ({smtp_server}:{smtp_port}): {e}")
 
 
 # =========================================================================
@@ -124,10 +148,7 @@ def enviar_notificacion_reclamo(
             <p style="font-size: 0.95rem; margin: 8px 0;"><strong>Comercio / Lugar:</strong> {comercio}</p>
             <p style="font-size: 0.95rem; margin: 8px 0;"><strong>Detalle denunciado:</strong> {descripcion}</p>
 
-            <p style="font-size: 0.85rem; color: #64748b; margin-top: 20px; line-height: 1.4;">
-                Conserve este número de reclamo para consultar el estado del trámite en el portal vecinal.
-            </p>
-
+            
             <p style="font-size: 0.8em; color: #94a3b8; text-align: center; margin-top: 25px; margin-bottom: 0;">
                 Este es un correo automático, por favor no responda a esta dirección.
             </p>
@@ -155,7 +176,8 @@ def enviar_notificacion_reclamo_anonimo_interno(
     descripcion: str,
 ):
     """Notificación interna a Bromatología cuando ingresa un reclamo anónimo."""
-    destino_interno = COPIA_A or REMITENTE
+    _, _, _, _, _, _, remitente, copia_a = _cargar_config_smtp()
+    destino_interno = copia_a or remitente
     if not destino_interno:
         return
 

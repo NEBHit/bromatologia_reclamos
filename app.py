@@ -1,4 +1,5 @@
 import logging
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -66,11 +67,15 @@ SESSION_SECRET_KEY = settings.SECRET_KEY
 if not SESSION_SECRET_KEY:
   raise RuntimeError("No se encontró la variable SECRET_KEY")
 
+ES_PRODUCCION = os.getenv("ENV", "development").strip().lower() == "production"
+
 app.add_middleware(
-    SessionMiddleware, 
+    SessionMiddleware,
     secret_key=SESSION_SECRET_KEY,
-    same_site="lax" #,    # Fundamental para navegadores modernos O  same_site="strict"
-    #https_only=true      # False si estás probando en http://127.0.0.1 o localhost
+    # En producción (HTTPS embebido en iframe desde la web municipal PHP) se requiere SameSite=None + Secure.
+    # En desarrollo local (HTTP 127.0.0.1) se mantiene SameSite=Lax para no bloquear la cookie.
+    same_site="none" if ES_PRODUCCION else "lax",
+    https_only=ES_PRODUCCION,
 )
 
 # ----------------------

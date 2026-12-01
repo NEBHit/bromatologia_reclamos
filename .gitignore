@@ -17,4 +17,6 @@ __pycache__/
 # Archivos subidos / evidencias de prueba (se conserva la carpeta vacía)
 uploads/*
 !uploads/.gitkeep
+static/uploads/*
+!static/uploads/.gitkeep
 

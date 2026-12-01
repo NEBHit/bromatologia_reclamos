@@ -172,9 +172,6 @@
           <h1 class="text-2xl sm:text-3xl font-extrabold font-heading text-gray-800">
             Formulario de Reclamo
           </h1>
-          <p class="text-xs sm:text-sm text-gray-600 mt-1">
-            Control higiénico-sanitario y fiscalización en comercios y manipuladores de alimentos
-          </p>
         </div>
         <div class="hidden sm:flex flex-col items-end">
           <span
@@ -1195,6 +1192,23 @@
         resetCaptcha();
       }
     });
+
+    // Comunicar altura dinámica cuando el formulario corre embebido en un <iframe> (web municipal PHP)
+    if (window.self !== window.top) {
+      const notificarAlturaIframe = () => {
+        const altura = Math.max(
+          document.body.scrollHeight,
+          document.documentElement.scrollHeight
+        );
+        window.parent.postMessage({ type: 'bromatologia-iframe-height', height: altura }, '*');
+      };
+      window.addEventListener('load', notificarAlturaIframe);
+      window.addEventListener('resize', notificarAlturaIframe);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(notificarAlturaIframe).observe(document.body);
+      }
+      setTimeout(notificarAlturaIframe, 300);
+    }
 
   </script>
 </body>
