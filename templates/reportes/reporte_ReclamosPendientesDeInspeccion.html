@@ -1,0 +1,382 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Planilla de Reclamos Pendientes - Bromatología{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/reportes.css?v=5.0">
+{% endblock %}
+
+{% block content %}
+<!-- Incluimos el modal operativo dentro del reporte -->
+{% include "modalReclamo_update.html" %}
+
+{# Resolución de nombres de filtros para el encabezado oficial #}
+{% set ns = namespace(insp_nombre='TODOS LOS INSPECTORES (Planilla General)', loc_nombre='TODAS LAS LOCALIDADES') %}
+{% if id_inspector_sel == 0 %}
+{% set ns.insp_nombre = '[Sin Inspector Asignado]' %}
+{% elif id_inspector_sel and id_inspector_sel > 0 %}
+{% for ins in inspectores %}
+{% if ins.idInspector == id_inspector_sel %}
+{% set ns.insp_nombre = ins.nombre ~ ' ' ~ ins.apellido %}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if id_localidad_sel and id_localidad_sel > 0 %}
+{% for loc in localidades %}
+{% if loc.idLocalidad == id_localidad_sel %}
+{% set ns.loc_nombre = loc.nombre %}
+{% endif %}
+{% endfor %}
+{% endif %}
+
+<!-- Filtros y Botonera -->
+<div class="card border-0 shadow-sm mb-4 no-print card-filtro-reporte d-print-none">
+  <div class="card-body p-3">
+    <!-- Título principal -->
+    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+      <i class="bi bi-funnel-fill text-secondary fs-5"></i>
+      <h5 class="font-heading font-weight-bold text-dark mb-0">
+        FILTROS DE BÚSQUEDA
+      </h5>
+    </div>
+    <form method="GET" action="/reclamos/reportes/pendientes-inspeccion" class="form-row align-items-end">
+
+      <div class="col-md-3 mb-2 mb-md-0">
+        <label class="small font-weight-bold text-muted mb-1">Inspector Asignado</label>
+        <select name="idInspector" class="form-control form-control-sm">
+          <option value="-1">-- Todos los inspectores --</option>
+          <option value="0" {% if id_inspector_sel==0 %}selected{% endif %}>[Sin asignar]</option>
+          {% for ins in inspectores %}
+          <option value="{{ ins.idInspector }}" {% if ins.idInspector==id_inspector_sel %}selected{% endif %}>
+            {{ ins.nombre }} {{ ins.apellido }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3 mb-2 mb-md-0">
+        <label class="small font-weight-bold text-muted mb-1">Localidad</label>
+        <select name="idLocalidad" class="form-control form-control-sm">
+          <option value="-1">-- Todas las localidades --</option>
+          {% for loc in localidades %}
+          <option value="{{ loc.idLocalidad }}" {% if loc.idLocalidad==id_localidad_sel %}selected{% endif %}>
+            {{ loc.nombre }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3 mb-2 mb-md-0">
+        <button type="submit" class="btn btn-sm btn-success mr-2">
+          <i class="fa-solid fa-filter mr-1"></i> FILTRAR RECLAMOS
+        </button>
+        <a href="/reclamos/reportes/pendientes-inspeccion" class="btn btn-sm btn-outline-success"
+          style="height: 31px; background-color: #a3cfbb; border-color: #a3cfbb; color: #14532d; text-decoration: none; font-size: 0.85rem; letter-spacing: 0.5px;">
+          <i class="bi bi-x-circle mr-1"></i> BORRAR FILTROS
+        </a>
+      </div>
+
+      <div class="col-md-3 text-md-right mt-2 mt-md-0">
+        <button type="button" onclick="toggleModoCampo()" id="btnToggleCampo"
+          class="btn btn-sm btn-outline-secondary mr-2"
+          title="Alternar entre la vista del sistema y el formato de la hoja de campo">
+          <i class="fa-solid fa-table-list mr-1"></i> <span id="lblBtnCampo">Ver Formato Planilla</span>
+        </button>
+        <button type="button" onclick="window.print()" class="btn btn-sm btn-dark"
+          title="Imprimir formato limpio para tabla de campo">
+          <i class="fa-solid fa-print mr-1"></i> Imprimir Planilla
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- Contenedor Principal de la Planilla -->
+<div id="tablaContainer">
+
+  <!-- Banner informativo en pantalla cuando se activa la vista previa de campo -->
+  <div
+    class="alert alert-primary banner-modo-campo align-items-center justify-content-between p-2 mb-3 no-print d-print-none rounded shadow-sm"
+    style="font-size: 0.85rem;">
+    <div class="d-flex align-items-center">
+      <i class="fa-solid fa-clipboard-check text-primary fs-5 mr-2"></i>
+      <span><strong>Vista Previa de Planilla de Campo Activa:</strong> Mostrando el diseño limpio con casillas en
+        blanco
+        para Fecha de Visita, N° de Acta, Firma del Inspector y espacio para Observaciones.</span>
+    </div>
+    <button type="button" class="btn btn-sm btn-primary ml-2" onclick="window.print()">
+      <i class="fa-solid fa-print mr-1"></i> Mandar a Imprimir
+    </button>
+  </div>
+
+  <!-- ENCABEZADO INSTITUCIONAL PARA IMPRESIÓN (Hoja de Campo) -->
+  <div class="print-header mb-3 border-bottom pb-2">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <img src="/static/imagenes/logoBromato.jpg" alt="Logo"
+          style="height: 54px; width: 54px; object-fit: contain; margin-right: 14px; border-radius: 50%; border: 1.5px solid #444;"
+          onerror="this.style.display='none'">
+        <div>
+          <div
+            style="font-size: 1.05rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: #111;">
+            Municipalidad de 9 de Julio
+          </div>
+          <div style="font-size: 0.9rem; font-weight: 700; color: #333;">
+            Dirección General de Bromatología
+          </div>
+          <div style="font-size: 0.78rem; font-weight: 600; color: #555; text-transform: uppercase;">
+            Planilla Oficial de Inspección en Campo &middot; Reclamos Pendientes
+          </div>
+        </div>
+      </div>
+      <div class="text-right" style="font-size: 0.82rem; line-height: 1.4;">
+        <div><strong>Fecha Emisión:</strong> {{ fecha_reporte }}</div>
+        <div><strong>Total a Inspeccionar:</strong> {{ total_pendientes }} reclamos</div>
+        <div><strong>Fecha de Operativo:</strong> ____ / ____ / 202___</div>
+      </div>
+    </div>
+
+    <!-- Parámetros del operativo impreso -->
+    <div class="mt-2 p-2 border" style="background-color: #f8f9fa; font-size: 0.82rem; border-color: #bbb !important;">
+      <div class="d-flex justify-content-between">
+        <div>
+          <strong>Inspector Asignado:</strong>
+          <span style="font-weight: 700; text-decoration: underline;">{{ ns.insp_nombre }}</span>
+        </div>
+        <div>
+          <strong>Zona / Localidad:</strong>
+          <span style="font-weight: 700; text-decoration: underline;">{{ ns.loc_nombre }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card que contiene la tabla -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center
+        card-header-operativa d-print-none">
+      <div>
+        <h5 class="font-heading font-weight-bold text-dark mb-0">
+          Planilla Operativa de Inspecciones Pendientes
+        </h5>
+        <small class="text-muted">
+          Emitido: <strong>{{ fecha_reporte }}</strong> &middot; Total Activos: <strong>{{ total_pendientes
+            }}</strong>
+        </small>
+      </div>
+      <div class="d-flex align-items-center gap-2 no-print">
+        <a href="/reclamos/reportes/resumen-estados" class="btn btn-sm btn-link text-muted">
+          <i class="fa-solid fa-chart-column mr-1"></i> Ver Resumen por Estados
+        </a>
+      </div>
+    </div>
+
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-inspeccion tabla-reporte" id="tablaInspecciones">
+          <thead class="text-dark text-uppercase fw-bold">
+            <tr class="fw-bold">
+              <!-- Columnas Principales -->
+              <th class="border-0 px-3 py-2 font-weight-bold th-expte">N° Reclamo / Fecha</th>
+              <th class="border-0 py-2 font-weight-bold th-comercio">
+                <span class="col-operativa">Comercio / Denunciado</span>
+                <div class="bloque-campo-header justify-content-between align-items-center">
+                  <span>Comercio / Denunciado</span>
+                  <span class="text-right">Ubicación</span>
+                </div>
+              </th>
+              <th class="border-0 py-2 font-weight-bold th-ubicacion col-operativa">Ubicación</th>
+
+              <!-- Columnas Operativas de Pantalla -->
+              <th class="border-0 py-2 font-weight-bold col-operativa">Inspector</th>
+              <th class="border-0 py-2 font-weight-bold col-operativa">Estado</th>
+              <th class="border-0 text-center py-2 font-weight-bold col-operativa">Demora</th>
+              <th class="border-0 text-right px-3 py-2 no-print font-weight-bold col-operativa">Gestión</th>
+
+              <!-- Columnas de Campo con Casillas en Blanco para escribir -->
+              <th class="border-0 py-2 font-weight-bold text-center col-campo th-casilla">Fecha de Visita</th>
+              <th class="border-0 py-2 font-weight-bold text-center col-campo th-casilla">N° Acta Labrada</th>
+              <th class="border-0 py-2 font-weight-bold text-center col-campo th-casilla">Firma del Inspector</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if pendientes and pendientes|length > 0 %}
+            {% for item in pendientes %}
+            <tr>
+              <!-- Reclamo y Fecha -->
+              <td class="px-3 py-2 font-weight-bold text-dark td-expte">
+                {{ item.nroReclamo or item.nroExpediente }}
+                {% if item.prioridad %}
+                <span class="badge badge-danger text-uppercase px-1 ml-1 d-print-none"
+                  style="font-size: 0.65rem;">Urgente</span>
+                <span class="badge-impreso-urgente d-none d-print-inline ml-1">[¡URGENTE!]</span>
+                {% endif %}
+                <span class="d-block small font-weight-normal text-muted">
+                  {{ item.fecha_formateada }}
+                </span>
+                <!-- En impresión mostramos inspector si la lista es general -->
+                <div class="d-none d-print-block text-muted small mt-1" style="font-size: 0.72rem;">
+                  <strong>Insp:</strong> {{ item.inspector_nombre }}
+                </div>
+              </td>
+
+              <!-- Comercio, Motivo, Ubicación y Área Ancha de Observaciones -->
+              <td class="py-2 td-comercio">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <span class="font-weight-bold text-dark d-block" style="font-size: 0.92rem;">
+                      {{ item.comercioNombre or 'Sin Nombre de Fantasía' }}
+                    </span>
+                    <small class="text-muted d-block desc-motivo" style="max-width: 320px;">
+                      {{ item.incidenteHecho or 'Sin detalle registrado' }}
+                    </small>
+                  </div>
+
+                  <!-- Ubicación integrada en modo campo -->
+                  <div class="ubicacion-campo text-right pl-3" style="min-width: 170px;">
+                    <span class="font-weight-bold text-dark d-block" style="font-size: 0.88rem;">
+                      <i class="fa-solid fa-location-dot text-danger mr-1 d-print-none"></i>{{ item.calle or 'Sin
+                      calle'
+                      }}
+                    </span>
+                    <span class="d-block small text-muted">{{ item.localidad_nombre }}</span>
+                  </div>
+                </div>
+
+                <!-- Área amplia para observaciones de inspección con 4 renglones extendidos hasta la ubicación -->
+                <div class="box-obs-campo">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong style="font-size: 0.73rem; text-transform: uppercase; color: #222;">
+                      Observaciones de Inspección:
+                    </strong>
+                  </div>
+                  <div class="linea-obs-punteada"></div>
+                  <div class="linea-obs-punteada"></div>
+                  <div class="linea-obs-punteada"></div>
+                  <div class="linea-obs-punteada"></div>
+                </div>
+              </td>
+
+              <!-- Ubicación (Solo en vista operativa de pantalla) -->
+              <td class="py-2 td-ubicacion col-operativa">
+                <span class="font-weight-bold d-block">{{ item.calle or 'Sin calle' }}</span>
+                <span class="d-block small text-muted">{{ item.localidad_nombre }}</span>
+              </td>
+
+              <!-- ================= VISTA OPERATIVA (PANTALLA) ================= -->
+              <!-- Inspector -->
+              <td class="py-2 col-operativa">
+                {% if item.inspector_nombre == 'Sin Asignar' %}
+                <span class="text-danger small font-weight-bold"><i
+                    class="fa-solid fa-triangle-exclamation mr-1"></i>Sin Asignar</span>
+                {% else %}
+                <span class="text-dark small"><i class="fa-solid fa-user-shield mr-1 text-muted"></i>{{
+                  item.inspector_nombre }}</span>
+                {% endif %}
+              </td>
+
+              <!-- Estado -->
+              <td class="py-2 col-operativa">
+                <span class="badge px-2 py-1 {{ item.colorBadge }}">
+                  {{ item.nombreEstado }}
+                </span>
+              </td>
+
+              <!-- Demora en días -->
+              <td class="text-center py-2 col-operativa">
+                {% if item.dias_espera > 7 %}
+                <span class="badge badge-danger px-2 py-1 font-weight-bold">{{ item.dias_espera }} días</span>
+                {% elif item.dias_espera >= 3 %}
+                <span class="badge badge-warning px-2 py-1 font-weight-bold">{{ item.dias_espera }} días</span>
+                {% else %}
+                <span class="badge badge-light border text-muted px-2 py-1">{{ item.dias_espera }} d</span>
+                {% endif %}
+              </td>
+
+              <!-- Botón que abre el modal localmente -->
+              <td class="text-right px-3 py-2 no-print col-operativa">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Gestionar inspección"
+                  onclick="abrirModalDesdeReporte('{{ item.idReclamo }}')">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+              </td>
+
+              <!-- ================= VISTA CAMPO (CASILLAS EN BLANCO) ================= -->
+              <!-- 1. Fecha de Visita -->
+              <td class="col-campo td-casilla">
+                <div class="box-casilla-campo">
+                  <div><strong>Fecha:</strong> ____/____/202___</div>
+                  <div class="mt-2"><strong>Hora:</strong> ____:____ hs</div>
+                </div>
+              </td>
+
+              <!-- 2. N° Acta Labrada -->
+              <td class="col-campo td-casilla">
+                <div class="box-casilla-campo">
+                  <div><strong>Acta N°:</strong> ________________</div>
+                  <div class="mt-2" style="font-size: 0.72rem; white-space: nowrap;">
+                    <span class="check-box-manual"></span> Constat.
+                    <span class="check-box-manual ml-1"></span> Infrac.
+                    <span class="check-box-manual ml-1"></span> Intim.
+                  </div>
+                </div>
+              </td>
+
+              <!-- 3. Firma del Inspector -->
+              <td class="col-campo td-casilla">
+                <div class="box-casilla-campo box-firma-campo text-center">
+                  <div class="espacio-firma"></div>
+                  <div class="linea-firma-manual"></div>
+                  <span class="text-muted d-block" style="font-size: 0.68rem; font-weight: 600;">Firma y Sello</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="10" class="text-center text-muted py-4">
+                No hay reclamos pendientes de inspección con los filtros seleccionados.
+              </td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  async function abrirModalDesdeReporte(idReclamo) {
+    if (typeof cargarDatosReclamoModal === 'function') {
+      await cargarDatosReclamoModal(idReclamo);
+    }
+    $('#modalReclamo').modal('show');
+    $('#modalReclamo').one('shown.bs.modal', function () {
+      $('#tab-operativo-link').tab('show');
+    });
+  }
+
+  function toggleModoCampo() {
+    const container = document.getElementById('tablaContainer');
+    const btn = document.getElementById('btnToggleCampo');
+    const lbl = document.getElementById('lblBtnCampo');
+    if (!container) return;
+
+    container.classList.toggle('modo-campo-activo');
+    const isActivo = container.classList.contains('modo-campo-activo');
+
+    if (isActivo) {
+      btn.classList.remove('btn-outline-secondary');
+      btn.classList.add('btn-secondary');
+      lbl.textContent = 'Volver a Vista Operativa';
+    } else {
+      btn.classList.remove('btn-secondary');
+      btn.classList.add('btn-outline-secondary');
+      lbl.textContent = 'Ver Formato Planilla';
+    }
+  }
+</script>
+{% endblock %}

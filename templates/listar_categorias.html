@@ -1,0 +1,36 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Categorías - Bromatología{% endblock %}
+
+{% block content %}
+
+<!-- Ventanas Modales de Categoría -->
+{% include "modalCategoria_Add.html" %}
+{% include "modalCategoria_Update.html" %}
+{% include "modalCategoria_Delete.html" %}
+
+{% import "tablas.html" as tablas %}
+
+<!-- Encabezados de la tabla -->
+{% set encabezado = [
+      {'nombre': 'ORDEN'},
+      {'nombre': 'CATEGORÍA / TIPOLOGÍA'},
+      {'nombre': 'REQUIERE DETALLE'}
+] %}
+
+<!-- Filas de datos -->
+{% set valores = [] %}
+{% for cat in categorias %}
+    {% set detalle_txt = "SÍ (OBLIGATORIO)" if cat.requiereDetalle else "NO" %}
+    {% set _ = valores.append({
+            'id': cat.idCategoria,
+            'orden': '#' ~ cat.orden,
+            'nombre': cat.nombre,
+            'descripcion': detalle_txt
+        }) %}
+{% endfor %}
+
+<br>
+{{ tablas.mostrar_tabla("Listado de Categorías de Reclamo", "Categoría", "Categoria", encabezado, valores, request, True) }}
+
+{% endblock %}

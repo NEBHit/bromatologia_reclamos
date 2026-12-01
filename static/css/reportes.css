@@ -1,0 +1,444 @@
+/* ======================================================================
+   SISTEMA DE GESTIÓN BROMATOLÓGICA - MUNICIPALIDAD DE 9 DE JULIO
+   HOJA DE ESTILOS CENTRALIZADA PARA REPORTES Y PLANILLAS
+   Archivo: static/css/reportes.css
+   ====================================================================== */
+
+/* ======================================================================
+   1. ESTILOS COMUNES EN PANTALLA PARA TODOS LOS REPORTES
+   ====================================================================== */
+.card-filtro-reporte {
+  border: none;
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.tabla-reporte {
+  font-size: 0.88rem;
+}
+
+.tabla-reporte thead {
+  background-color: #d1d5db;
+  font-size: 0.82rem;
+  color: #1f2937;
+  text-transform: uppercase;
+}
+
+/* ======================================================================
+   2. ESTILOS DE PANTALLA: PLANILLA DE INSPECCIÓN EN CAMPO
+   ====================================================================== */
+/* Ocultamiento por defecto en vista operativa de pantalla */
+.col-campo,
+th.col-campo,
+td.col-campo {
+  display: none;
+}
+
+.print-header,
+.banner-modo-campo,
+.bloque-campo-header,
+.ubicacion-campo,
+.box-obs-campo {
+  display: none;
+}
+
+/* Cajas de campo para llenado manual (Fecha, Acta, Firma) */
+.box-casilla-campo {
+  background-color: #fafafa;
+  border: 1px dashed #6b7280;
+  border-radius: 3px;
+  min-height: 80px;
+  padding: 6px 7px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.box-firma-campo {
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 4px;
+}
+
+.espacio-firma {
+  height: 45px;
+}
+
+.linea-firma-manual {
+  width: 85%;
+  border-top: 1px solid #1f2937;
+  margin: 0 auto 2px auto;
+}
+
+.check-box-manual {
+  display: inline-block;
+  border: 1.2px solid #374151;
+  width: 11px;
+  height: 11px;
+  vertical-align: middle;
+  margin-right: 2px;
+  background: #ffffff;
+}
+
+.badge-impreso-urgente {
+  border: 1.5px solid #000000;
+  font-weight: 800;
+  font-size: 0.72rem;
+  padding: 1px 4px;
+  color: #000000;
+  background: #ffffff;
+}
+
+/* Área espaciosa para observaciones de campo (4 renglones) */
+.box-obs-campo {
+  background-color: #fafafa;
+  border: 1px dashed #6b7280;
+  border-radius: 3px;
+  padding: 6px 8px;
+  margin-top: 6px;
+}
+
+.linea-obs-punteada {
+  border-bottom: 1px dotted #888888;
+  height: 18px;
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+/* Modo Previa de Campo activo en Pantalla */
+#tablaContainer.modo-campo-activo .col-operativa,
+#tablaContainer.modo-campo-activo th.col-operativa,
+#tablaContainer.modo-campo-activo td.col-operativa {
+  display: none !important;
+}
+
+#tablaContainer.modo-campo-activo th.col-campo,
+#tablaContainer.modo-campo-activo td.col-campo {
+  display: table-cell !important;
+}
+
+#tablaContainer.modo-campo-activo .print-header {
+  display: block !important;
+}
+
+#tablaContainer.modo-campo-activo .banner-modo-campo {
+  display: flex !important;
+}
+
+#tablaContainer.modo-campo-activo .card-header-operativa {
+  display: none !important;
+}
+
+#tablaContainer.modo-campo-activo .bloque-campo-header {
+  display: flex !important;
+}
+
+#tablaContainer.modo-campo-activo .ubicacion-campo {
+  display: block !important;
+}
+
+#tablaContainer.modo-campo-activo .box-obs-campo {
+  display: block !important;
+}
+
+#tablaContainer.modo-campo-activo .th-expte {
+  width: 13% !important;
+}
+
+#tablaContainer.modo-campo-activo .th-comercio {
+  width: 48% !important;
+}
+
+#tablaContainer.modo-campo-activo .th-casilla {
+  width: 13% !important;
+}
+
+
+/* ======================================================================
+   3. ESTILOS DE IMPRESIÓN OFICIAL (@media print)
+   DESBLOQUEO TOTAL DE PAGINACIÓN MULTI-HOJA Y FORMATO LIMPIO
+   ====================================================================== */
+@media print {
+
+  /* Configuración de tamaño de hoja y márgenes */
+  @page {
+    size: A4 landscape;
+    margin: 8mm 8mm 8mm 8mm;
+  }
+
+  /* Ocultar elementos web, paneles, menús, botones, filtros y modales */
+  #sidebar,
+  .sidebar-overlay,
+  .app-sidebar,
+  .main-panel>footer,
+  footer,
+  .no-print,
+  .d-print-none,
+  .card-filtro-reporte,
+  .card.card-filtro-reporte,
+  .modal,
+  .modal-backdrop,
+  .banner-modo-campo,
+  #tablaContainer.modo-campo-activo .banner-modo-campo,
+  .card-header-operativa,
+  .navbar,
+
+    #toggleSidebar,
+    button,
+    .btn,
+    form {
+      display: none !important;
+    }
+
+    /* DESBLOQUEO CRÍTICO DE LA PAGINACIÓN:
+     Elimina height: 100%, 100vh, flex y overflow para que el navegador
+     permita que el documento crezca indefinidamente en múltiples hojas */
+    html,
+    body {
+      height: auto !important;
+      min-height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      overflow-x: visible !important;
+      overflow-y: visible !important;
+      position: static !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-size: 8.5pt !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+    }
+
+    .main-panel {
+      display: block !important;
+      min-height: auto !important;
+      height: auto !important;
+      max-height: none !important;
+      margin: 0 !important;
+      margin-left: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      background: #ffffff !important;
+      overflow: visible !important;
+      position: static !important;
+    }
+
+    .main-body,
+    #zona-dinamica,
+    #tablaContainer {
+      display: block !important;
+      height: auto !important;
+      min-height: auto !important;
+      max-height: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: visible !important;
+      position: static !important;
+    }
+
+    .table-responsive {
+      display: block !important;
+      overflow: visible !important;
+      overflow-x: visible !important;
+      overflow-y: visible !important;
+      height: auto !important;
+      max-height: none !important;
+      width: 100% !important;
+    }
+
+      .card:not(.card-filtro-reporte):not(.no-print),
+      .card-body:not(.no-print) {
+        display: block !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+        position: static !important;
+        page-break-inside: auto !important;
+        break-inside: auto !important;
+      }
+
+      .card-header {
+        border-bottom: 2px solid #333333 !important;
+        background: transparent !important;
+        padding: 6px 0 !important;
+      }
+
+      /* Forzar visibilidad de colores en badges y fondos */
+      .progress,
+      .progress-bar,
+      .badge {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Reglas de tabla para impresión multi-hoja */
+      .table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        color: #000000 !important;
+        page-break-inside: auto !important;
+        break-inside: auto !important;
+      }
+
+      .table thead {
+        display: table-header-group !important;
+        /* Repite encabezados en cada página */
+      }
+
+      .table tfoot {
+        display: table-footer-group !important;
+      }
+
+      .table tr {
+        page-break-inside: avoid !important;
+        /* Evita que un reclamo se parta entre 2 hojas */
+        break-inside: avoid !important;
+      }
+
+      .table th {
+        background-color: #f1f3f5 !important;
+        color: #000000 !important;
+        border: 1.5px solid #111111 !important;
+        padding: 5px 5px !important;
+        font-size: 8pt !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .table td {
+        border: 1px solid #333333 !important;
+        padding: 5px 6px !important;
+        vertical-align: top !important;
+        color: #000000 !important;
+      }
+
+      /* ====================================================================
+     4. REGLAS ESPECÍFICAS DE PLANILLA DE INSPECCIÓN EN IMPRESIÓN
+     ==================================================================== */
+      .print-header {
+        display: block !important;
+      }
+
+      /* Ocultar columnas operativas de pantalla */
+      .col-operativa,
+      th.col-operativa,
+      td.col-operativa {
+        display: none !important;
+      }
+
+      /* Mostrar columnas de campo con casillas en blanco */
+      th.col-campo,
+      td.col-campo {
+        display: table-cell !important;
+      }
+
+      .bloque-campo-header {
+        display: flex !important;
+      }
+
+      .ubicacion-campo {
+        display: block !important;
+      }
+
+      .box-obs-campo {
+        display: block !important;
+        background-color: #ffffff !important;
+        border: 1px dashed #666666 !important;
+        padding: 4px 6px !important;
+        margin-top: 4px !important;
+        border-radius: 2px !important;
+      }
+
+      .linea-obs-punteada {
+        border-bottom: 1px dotted #777777 !important;
+        height: 16px !important;
+        width: 100% !important;
+        margin-bottom: 2px !important;
+      }
+
+      /* Proporciones de columna en A4 Landscape */
+      .th-expte {
+        width: 13% !important;
+      }
+
+      .th-comercio {
+        width: 48% !important;
+      }
+
+      .th-casilla {
+        width: 13% !important;
+      }
+
+      /* Cajas de campo impresas */
+      .box-casilla-campo {
+        background-color: #ffffff !important;
+        border: 1px dashed #555555 !important;
+        min-height: 72px !important;
+        padding: 4px 5px !important;
+        font-size: 7.8pt !important;
+        line-height: 1.3 !important;
+      }
+
+      .box-firma-campo {
+        min-height: 72px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-end !important;
+        align-items: center !important;
+        padding: 2px 4px !important;
+      }
+
+      .espacio-firma {
+        height: 38px !important;
+      }
+
+      .linea-firma-manual {
+        width: 88% !important;
+        border-top: 1px solid #222222 !important;
+        margin: 0 auto 2px auto !important;
+      }
+
+      .check-box-manual {
+        display: inline-block !important;
+        border: 1.2px solid #222222 !important;
+        width: 10px !important;
+        height: 10px !important;
+        vertical-align: middle !important;
+        margin-right: 2px !important;
+        background: #ffffff !important;
+      }
+
+      .desc-motivo {
+        font-size: 7.8pt !important;
+        color: #222222 !important;
+        max-width: none !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+      }
+
+      /* Bloque final de anulación: Filtros y Botonera nunca se imprimen */
+      .card-filtro-reporte,
+      .no-print,
+      .d-print-none,
+      .banner-modo-campo,
+      #btnToggleCampo,
+      button,
+      .btn,
+      form {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+    }

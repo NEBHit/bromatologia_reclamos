@@ -1,0 +1,298 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}{{ app_name | default('Acceso al Sistema') }}{% endblock %}
+
+{% block contentLogin %}
+<input type="hidden" id="flag_mostrar_cambio" value="{{ '1' if mostrar_cambio else '0' }}">
+<input type="text" name="website" id="website" style="display:none" autocomplete="off">
+
+<style>
+    :root {
+        --login-primary: var(--muni-teal, #00897b);
+        --login-primary-hover: #007065;
+        --login-bg-card: #ffffff;
+        --login-text-dark: #1e293b;
+        --login-text-muted: #64748b;
+        --login-border: #e2e8f0;
+    }
+
+    .login-container {
+        min-height: 85vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem 1rem;
+    }
+
+    .login-card {
+        background: var(--login-bg-card);
+        border: 1px solid var(--login-border);
+        border-radius: 1.25rem;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+        padding: 2.25rem 2rem;
+        width: 100%;
+        max-width: 440px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .login-header img {
+        max-height: 75px;
+        width: auto;
+        object-fit: contain;
+    }
+
+    .form-control-custom {
+        height: 48px;
+        font-size: 0.95rem;
+        border: 1.5px solid var(--login-border);
+        border-radius: 0.65rem;
+        transition: all 0.2s ease;
+    }
+
+    .form-control-custom:focus {
+        border-color: var(--login-primary);
+        box-shadow: 0 0 0 4px rgba(0, 137, 123, 0.12);
+        outline: none;
+    }
+
+    .input-group-custom {
+        position: relative;
+    }
+
+    .input-group-custom .icon-addon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--login-text-muted);
+        z-index: 4;
+        font-size: 1.1rem;
+    }
+
+    .input-group-custom input {
+        padding-left: 2.75rem;
+    }
+
+    .input-group-custom .btn-toggle-eye {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 4;
+        background: none;
+        border: none;
+        color: var(--login-text-muted);
+        padding: 6px 10px;
+        border-radius: 0.5rem;
+        cursor: pointer;
+    }
+
+    .input-group-custom .btn-toggle-eye:hover {
+        color: var(--login-primary);
+        background: #f1f5f9;
+    }
+
+    .captcha-box {
+        background-color: #f8fafc;
+        border: 1.5px dashed var(--login-border);
+        border-radius: 0.75rem;
+        padding: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .captcha-img-wrapper {
+        background: #ffffff;
+        padding: 4px;
+        border-radius: 0.5rem;
+        box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .captcha-img-wrapper img {
+        height: 65px;
+        max-width: 100%;
+        border-radius: 4px;
+        display: block;
+    }
+
+    .btn-login-submit {
+        background-color: var(--login-primary);
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        height: 48px;
+        border-radius: 0.65rem;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn-login-submit:hover {
+        background-color: var(--login-primary-hover);
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 137, 123, 0.25);
+    }
+
+    .btn-login-submit:active {
+        transform: translateY(0);
+    }
+
+    .spin-icon {
+        animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+        100% { transform: rotate(360deg); }
+    }
+
+    .login-header {
+        padding-bottom: 1.5rem;
+        margin-bottom: 1.75rem !important;
+        position: relative;
+        border-bottom: 1px solid var(--login-border);
+    }
+
+    /* Detalle: barrita de acento centrada sobre la línea divisoria */
+    .login-header::after {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 48px;
+        height: 2.5px;
+        background-color: var(--login-primary);
+        border-radius: 2px;
+    }
+</style>
+
+<div class="login-container">
+    <div class="login-card">
+        <!-- Logo y Encabezado Parametrizado -->
+        <div class="login-header text-center mb-4">
+            <img src="{{ app_logo | default('/static/imagenes/logo.jpg') }}" alt="Logo" class="mb-2">
+            <h4 class="font-weight-bold mb-1" style="color: var(--login-text-dark); letter-spacing: -0.02em;">
+                {{ app_title | default('Oficina de Bromatología') }}
+            </h4>
+            <p class="text-muted small mb-0">{{ app_subtitle | default('Acceso al Sistema Interno de Reclamos') }}</p>
+        </div>
+
+        {% if error_login %}
+            <div class="alert alert-danger d-flex align-items-center py-2 px-3 mb-3 border-0 rounded-lg" style="background-color: #fee2e2; color: #991b1b; font-size: 0.875rem;">
+                <i class="bi bi-exclamation-triangle-fill mr-2 flex-shrink-0"></i>
+                <div>{{ error_login }}</div>
+            </div>
+        {% endif %}
+
+        <form method="post" action="/login" id="form-login">
+            <!-- Campo Usuario -->
+            <div class="form-group mb-3">
+                <label for="usuario" class="small font-weight-bold text-muted mb-1">USUARIO</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-person icon-addon"></i>
+                    <input type="text" class="form-control form-control-custom" name="usuario" id="usuario" 
+                           placeholder="Nombre de Usuario" value="{{ usuario | default('') }}" 
+                           oninput="this.value=this.value.toUpperCase()" maxlength="100" autocomplete="username" required>
+                </div>
+            </div>
+            
+            <!-- Campo Contraseña -->
+            <div class="form-group mb-3">
+                <label for="clave" class="small font-weight-bold text-muted mb-1">CONTRASEÑA</label>
+                <div class="input-group-custom">
+                    <i class="bi bi-lock icon-addon"></i>
+                    <input type="password" class="form-control form-control-custom" name="clave" id="clave" 
+                           placeholder="••••••••" oninput="this.value=this.value.toUpperCase()" 
+                           autocomplete="current-password" required>
+                    <button class="btn-toggle-eye" type="button" onclick="togglePassword()" id="btn-toggle-eye" title="Mostrar/Ocultar contraseña">
+                        <i class="bi bi-eye" id="eye-icon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Código Captcha -->
+            <div class="form-group mb-3">
+                <label for="captcha" class="small font-weight-bold text-muted mb-1">CÓDIGO DE SEGURIDAD</label>
+                <div class="captcha-box mb-2">
+                    <div class="captcha-img-wrapper">
+                        <img src="/captcha" id="captcha-img" alt="Código de seguridad">
+                    </div>
+                    <button type="button" class="btn btn-sm btn-link text-decoration-none text-muted p-0" id="btn-refresh-captcha" onclick="recargarCaptcha()">
+                        <i class="bi bi-arrow-clockwise mr-1" id="captcha-refresh-icon"></i> Recargar código
+                    </button>
+                </div>
+                <input type="text" class="form-control form-control-custom text-center font-weight-bold letter-spacing-1" 
+                       name="captcha" id="captcha" placeholder="Ingrese el código superior" 
+                       maxlength="10" autocomplete="off" required>
+            </div>
+        
+            <!-- Botón Submit con estado de carga -->
+            <div class="mt-4"> 
+                <button type="submit" class="btn btn-block btn-login-submit" id="btn-submit">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    <span>INGRESAR</span>
+                </button>
+            </div>
+        </form>
+
+        <div class="text-center mt-4">
+            <a href="javascript:void(0)" class="small text-muted font-weight-medium" data-toggle="modal" data-target="#update_CambioContraseña">
+                ¿Desea cambiar su contraseña?
+            </a>
+            <span class="text-muted small">·</span>
+            <a href="javascript:void(0)" class="small text-muted font-weight-medium text-decoration-none" data-toggle="modal" data-target="#modal_OlvidoContraseña">
+                <i class="bi bi-question-circle mr-1"></i> ¿Olvidó su contraseña?
+            </a>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript" src="/static/js/login.js"></script> 
+{% include "modalCambioContraseña.html" %}
+{% include "modalOlvidoContraseña.html" %}
+
+<script>
+    function togglePassword() {
+        const input = document.getElementById('clave');
+        const icon = document.getElementById('eye-icon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.replace('bi-eye', 'bi-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.replace('bi-eye-slash', 'bi-eye');
+        }
+    }
+
+    function recargarCaptcha() {
+        const img = document.getElementById('captcha-img');
+        const refreshIcon = document.getElementById('captcha-refresh-icon');
+        if (refreshIcon) refreshIcon.classList.add('spin-icon');
+        
+        // Se añade timestamp para invalidar la caché del navegador
+        img.src = '/captcha?t=' + new Date().getTime();
+        
+        img.onload = () => {
+            if (refreshIcon) refreshIcon.classList.remove('spin-icon');
+        };
+    }
+
+    document.getElementById('form-login').addEventListener('submit', function() {
+        const btn = document.getElementById('btn-submit');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span> Ingresando...';
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const flag = document.getElementById("flag_mostrar_cambio");
+        if (flag && flag.value === "1") {
+            $('#update_CambioContraseña').modal('show');
+        }
+    });
+</script>
+{% endblock %}

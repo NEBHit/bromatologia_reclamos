@@ -1,0 +1,171 @@
+{% block modal %}
+<div class="modal fade" id="update_Categoria" tabindex="-1" role="dialog" data-backdrop="true" data-keyboard="true" aria-labelledby="updateCategoriaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content border-0 shadow-lg">
+
+      <!-- Encabezado Modal -->
+      <div class="modal-header bg-dark text-white py-2 px-3">
+        <div>
+          <h5 class="modal-title font-weight-bold mb-0" id="updateCategoriaLabel">
+            <i class="fa-solid fa-pen-to-square text-warning mr-2"></i>Actualizar Categoría
+          </h5>
+          <small class="text-white-50">Modificación de la categoría y su posición en el portal web</small>
+        </div>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <input type="hidden" id="IDCATEGORIAEditHIDDEN" name="IDCATEGORIAEditHIDDEN"/>
+
+      <div class="modal-body p-3">
+        <div class="card border-0 shadow-sm mb-2">
+          <div class="card-header modal-card-header py-2">
+            <span class="modal-card-subtitle font-weight-bold">
+              <i class="fa-solid fa-tag text-primary mr-2"></i>Información de la Categoría
+            </span>
+          </div>
+          <div class="card-body py-3 px-3 bg-white">
+            
+            <!-- FILA 1: Nombre de la Categoría a ancho completo -->
+            <div class="form-group mb-3">
+              <label for="NOMBRECatEdit" class="data-label mb-1 font-weight-bold">
+                NOMBRE/DENOMINACION <span class="text-danger">*</span>
+              </label>
+              <input type="text" 
+                     class="form-control font-weight-bold" 
+                     name="NOMBRECatEdit" 
+                     id="NOMBRECatEdit" 
+                     placeholder="Nombre*" 
+                     oninput="this.value=this.value.toUpperCase()" 
+                     maxlength="150" 
+                     required />
+            </div>
+
+            <!-- FILA 2: Orden en Formulario Web en su propia fila -->
+            <div class="row align-items-center mb-3">
+              <div class="col-md-4">
+                <label for="ORDENCatEdit" class="data-label mb-1 font-weight-bold d-block">
+                  ORDEN EN FORMULARIO WEB <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text bg-light text-dark font-weight-bold">#</span>
+                  </div>
+                  <input type="number" 
+                         class="form-control font-weight-bold" 
+                         name="ORDENCatEdit" 
+                         id="ORDENCatEdit" 
+                         min="1" 
+                         step="1" 
+                         required />
+                </div>
+              </div>
+
+              <div class="col-md-8 pt-md-3">
+                <div class="d-flex align-items-center text-muted" style="font-size: 0.82rem;">
+                  <i class="fa-solid fa-arrows-up-down text-warning mr-2 fa-lg"></i>
+                  <span>
+                    Si cambias esta posición, el sistema reubicará automáticamente las intermedias para mantener el orden correlativo sin huecos.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- FILA 3: Requiere Detalle Switch -->
+            <div class="p-3 rounded bg-light border">
+              <div class="custom-control custom-switch">
+                <input type="checkbox" class="custom-control-input" id="DETALLECatEdit" name="DETALLECatEdit">
+                <label class="custom-control-label font-weight-bold text-dark" for="DETALLECatEdit">
+                  ¿Requiere que el vecino ingrese detalle específico?
+                </label>
+              </div>
+              <small class="text-muted d-block ml-4 pl-2 mt-1" style="font-size: 0.8rem;">
+                Determina si esta categoría exige al vecino redactar una aclaración puntual en la denuncia.
+              </small>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer py-2 px-3 border-top">
+        <button type="button" 
+                class="btn px-4 shadow-sm font-weight-bold text-uppercase d-flex align-items-center justify-content-center" 
+                data-dismiss="modal"
+                style="height: 38px; background-color: #a3cfbb; border-color: #a3cfbb; color: #14532d; font-size: 0.85rem; letter-spacing: 0.5px;">
+          <i class="bi bi-x-circle mr-1"></i> Cerrar
+        </button>
+        
+        <button type="button" 
+                class="btn btn-success px-4 shadow-sm font-weight-bold text-uppercase d-flex align-items-center justify-content-center" 
+                id="modificar_Categoria"
+                style="height: 38px; font-size: 0.85rem; letter-spacing: 0.5px;">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Cambios
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  $('#update_Categoria').on('show.bs.modal', function (event) {
+      const button = $(event.relatedTarget);
+      const id = button.data('id');
+      const nombre = button.data('nombre');
+      const estadoDetalle = button.data('descripcion'); // Viene "SÍ (OBLIGATORIO)" o "NO"
+
+      // Extrae el número de orden de la celda de la tabla
+      const fila = button.closest('tr');
+      const ordenTexto = fila.find('td:nth-child(2)').text().replace('#', '').trim();
+
+      const modal = $(this);
+      modal.find('#IDCATEGORIAEditHIDDEN').val(id);
+      modal.find('#NOMBRECatEdit').val(nombre);
+      modal.find('#ORDENCatEdit').val(parseInt(ordenTexto) || 1);
+
+      const requiereBool = estadoDetalle && estadoDetalle.includes('SÍ');
+      modal.find('#DETALLECatEdit').prop('checked', requiereBool);
+  });
+
+  document.getElementById('modificar_Categoria').addEventListener('click', async function(e) {
+      e.preventDefault();
+
+      const id = document.getElementById('IDCATEGORIAEditHIDDEN').value;
+      const nombre = document.getElementById('NOMBRECatEdit').value.trim();
+      const orden = parseInt(document.getElementById('ORDENCatEdit').value) || 1;
+      const requiereDetalle = document.getElementById('DETALLECatEdit').checked;
+
+      if (!nombre) {
+          alert('Debe completar el nombre de la categoría.');
+          return;
+      }
+
+      try {
+          const response = await fetch(`/categoria/${id}`, {
+              method: 'PUT',
+              headers: {
+                  'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                  nombre: nombre,
+                  orden: orden,
+                  requiereDetalle: requiereDetalle
+              })
+          });
+
+          if (response.ok) {
+              $('#update_Categoria').modal('hide');
+              location.reload();
+          } else {
+              const error = await response.json();
+              alert('Error al actualizar Categoría: ' + (error.error || error.detail || 'Error desconocido'));
+          }
+      } catch (err) {
+          alert('Error de red o del servidor: ' + err.message);
+      }
+  });
+</script>
+{% endblock modal %}

@@ -1,0 +1,129 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Reporte de Reclamos por Estado - Bromatología{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/reportes.css">
+{% endblock %}
+
+{% block content %}
+<!-- Filtros y Botonera -->
+<div class="card border-0 shadow-sm mb-4 no-print card-filtro-reporte">
+  <div class="card-body p-3">
+    <!-- Título principal -->
+    <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+      <i class="bi bi-funnel-fill text-secondary fs-5"></i>
+      <h5 class="font-heading font-weight-bold text-dark mb-0">
+        FILTROS DE BÚSQUEDA
+      </h5>
+    </div>
+
+    <form method="GET" action="/reclamos/reportes/resumen-estados" class="form-row align-items-end">
+      <div class="col-md-3 mb-2 mb-md-0">
+        <label class="small font-weight-bold text-muted mb-1">Año Período</label>
+        <select name="anio" class="form-control form-control-sm">
+          {% for a in anios %}
+          <option value="{{ a }}" {% if a==anio_sel %}selected{% endif %}>{{ a }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3 mb-2 mb-md-0">
+        <label class="small font-weight-bold text-muted mb-1">Mes (Opcional)</label>
+        <select name="mes" class="form-control form-control-sm">
+          <option value="">-- Todo el año --</option>
+          {% for m in meses %}
+          <option value="{{ m.num }}" {% if m.num==mes_sel %}selected{% endif %}>{{ m.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3 mb-2 mb-md-0">
+        <button type="submit" class="btn btn-sm btn-success mr-2">
+          <i class="fa-solid fa-filter mr-1"></i> FILTRAR RECLAMOS
+        </button>
+        <a href="/reclamos/reportes/resumen-estados" class="btn btn-sm btn-outline-success"
+          style="height: 31px; background-color: #a3cfbb; border-color: #a3cfbb; color: #14532d; text-decoration: none; font-size: 0.85rem; letter-spacing: 0.5px;">
+          <i class="bi bi-x-circle mr-1"></i> BORRAR FILTROS
+        </a>
+      </div>
+
+      <div class="col-md-3 text-md-right mt-2 mt-md-0">
+        <button type="button" onclick="window.print()" class="btn btn-sm btn-dark">
+          <i class="fa-solid fa-print mr-1"></i> Imprimir Reporte
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- Contenedor del Reporte (Ficha limpia) -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+    <div>
+      <h5 class="font-heading font-weight-bold text-dark mb-0">
+        Resumen Operativo de Reclamos por Estado
+      </h5>
+      <small class="text-muted">
+        Período: <strong>{{ anio_sel }}</strong>
+        {% if mes_sel %}
+        - Mes: <strong>{{ meses[mes_sel - 1].nombre }}</strong>
+        {% else %}
+        (Anual Completo)
+        {% endif %}
+      </small>
+    </div>
+    <span class="badge badge-light border px-3 py-2 font-weight-bold text-dark" style="font-size: 0.9rem;">
+      Total Reclamos: {{ reporte.total_periodo }}
+    </span>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 tabla-reporte">
+        <thead class="text-dark text-uppercase fw-bold">
+          <tr class="fw-bold">
+            <th class="border-0 px-4 py-2 font-weight-bold">Estado Operativo</th>
+            <th class="border-0 text-center py-2 font-weight-bold">Cantidad</th>
+            <th class="border-0 py-2 font-weight-bold" style="width: 35%;">Distribución</th>
+            <th class="border-0 text-right px-4 py-2 font-weight-bold">Porcentaje</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in reporte.filas %}
+          <tr>
+            <td class="px-4 py-3 font-weight-bold">
+              <span class="badge px-2 py-1" style="{{ fila.style_badge }}">
+                {{ fila.estado }}
+              </span>
+            </td>
+            <td class="text-center font-weight-bold text-dark" style="font-size: 1.05rem;">
+              {{ fila.cantidad }}
+            </td>
+            <td class="align-middle">
+              <div class="progress" style="height: 10px;">
+                <div class="progress-bar" role="progressbar" style="width: {{ fila.ancho_css }}; {{ fila.style_badge }}"
+                  aria-valuenow="{{ fila.porcentaje }}" aria-valuemin="0" aria-valuemax="100">
+                </div>
+              </div>
+            </td>
+            <td class="text-right px-4 font-weight-bold text-muted">
+              {{ fila.porcentaje }}%
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="bg-light font-weight-bold">
+          <tr>
+            <td class="px-4 py-3 text-dark">TOTAL GENERAL</td>
+            <td class="text-center text-dark" style="font-size: 1.1rem;">{{ reporte.total_periodo }}</td>
+            <td></td>
+            <td class="text-right px-4 text-dark">100%</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

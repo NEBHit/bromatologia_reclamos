@@ -1,0 +1,33 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Localidades - Bromatología{% endblock %}
+
+{% block content %}
+
+<!-- Ventanas Modales de Localidad -->
+{% include "modalLocalidad_Add.html" %}
+{% include "modalLocalidad_Update.html" %}
+{% include "modalLocalidad_Delete.html" %}
+
+{% import "tablas.html" as tablas %}
+
+<!-- Encabezados de la tabla -->
+{% set encabezado = [
+      {'nombre': 'LOCALIDAD/PARTIDO'},
+      {'nombre': 'CÓDIGO POSTAL'}
+] %}
+
+<!-- Filas de datos -->
+{% set valores = [] %}
+{% for loc in localidades %}
+    {% set _ = valores.append({
+            'id': loc.idLocalidad,
+            'nombre': loc.nombre,
+            'descripcion': loc.codigoPostal or 'Sin código'
+        }) %}
+{% endfor %}
+
+<br>
+{{ tablas.mostrar_tabla("Listado de Localidades del Partido", "Localidad", "Localidad", encabezado, valores, request, True) }}
+
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Inspectores - Bromatología{% endblock %}
+
+{% block content %}
+
+<!-- Ventanas Modales -->
+{% include "modalInspector_Add.html" %}
+{% include "modalInspector_Update.html" %}
+{% include "modalInspector_Delete.html" %}
+
+{% import "tablas.html" as tablas %}
+
+<!-- Encabezados de la tabla -->
+{% set encabezado = [
+      {'nombre': 'NOMBRE'},
+      {'nombre': 'APELLIDO'}
+] %}
+
+<!-- Filas de datos -->
+{% set valores = [] %}
+{% for inspector in inspectores %}
+    {% set _ = valores.append({
+            'id': inspector.idInspector,
+            'nombre': inspector.nombre,
+            'descripcion': inspector.apellido
+        }) %}
+{% endfor %}
+
+<br>
+{{ tablas.mostrar_tabla("Listado de Inspectores", "Inspector", "Inspector", encabezado, valores, request, True) }}
+
+{% endblock %}

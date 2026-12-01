@@ -1,0 +1,124 @@
+    
+<!--Template para mostrar tablas dinamicamente-->
+<!--template generico para tablas tubaladas. Se deben respetar los parametros-->
+<!--template generico. Se deben respetar los parametros-->
+<!--En este template generico, el campo id no se muestra al usuario, son claves internas, no publicas. para que los botones modales funcionen deben 
+coorectamente estos deben poder recibir los campos que se pasan como parametro, si se desea pasar mas campos se debe crear otro template o bien 
+desde js cargar por ajax los valores a mostrar en los modales segun el caso  -->
+{% macro mostrar_tabla(titulo, nomBtnAdd, nomtabla, columnas, valores, request, mostrarBtnEliminar) %}
+<!--la macro debe recibir:
+    titulo = describe lo que se muestra,. Ej: Listado de Personas
+    nombtabla = nombre de la tabla que se consulta. Ej: Persona
+    columnas =  diccionario con los nombres que deben aparecer en cada columna (encabezado de tabla)
+    valores = diccionario con los valores que se cargan en cada columna (Filas de las tablas)
+    request = solicitud HTTP actual (acceso al contexto de la página actual)
+
+    Ojo! este template usa app.js para los botones de agregar, modificar y eliminar para abrir ventanas modales
+-->
+<br>
+<div class="card shadow-sm border-0 mb-4 rounded-3">
+    <!-- Encabezado de la Sección -->
+    <div class="card-body border-bottom bg-light py-3 px-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-table text-secondary fs-5 mr-2"></i>
+                <h5 class="mb-0" style="font-weight: 800 !important; color: #111827 !important; letter-spacing: -0.2px;">
+                    {{ titulo }}
+                </h5>
+            </div>
+            
+            <div class="d-flex align-items-center gap-2">
+                <!-- Botón Agregar Entidad -->
+                <button type="button" 
+                        class="btn btn-success shadow-sm font-weight-bold d-flex align-items-center mr-2" 
+                        style="height: 38px; font-size: 0.85rem; letter-spacing: 0.3px;"
+                        data-toggle="modal" 
+                        data-target="#add_{{ nomtabla }}" 
+                        title="Agregar {{ nomBtnAdd }}">
+                    <i class="bi bi-plus-circle-fill mr-1"></i> Agregar {{ nomBtnAdd }}
+                </button>
+
+                <!-- Badge Total de Registros -->
+                <span class="badge bg-white text-secondary border px-3 py-2" style="font-size: 0.85rem;">
+                    <i class="bi bi-inbox mr-1"></i> Total: <strong>{{ valores|length }}</strong> registro(s)
+                </span>
+            </div>
+        </div>
+    </div>
+
+    {% if valores|length == 0 %}
+        <div class="card-body text-center py-5">
+            <h6 class="m-0 font-weight-bold text-danger">NO HAY INFORMACIÓN CARGADA</h6>
+        </div>
+    {% else %}
+    <!-- Contenedor con margen interior -->
+    <div class="container card shadow-sm border-0 mb-4 rounded-3 px-0 mt-3">
+        <div class="card-body px-0 pt-0">
+            <div class="table-responsive">
+                <!-- table-layout: fixed asegura que los anchos porcentuales se respeten estrictamente -->
+                <table class="table table-hover align-middle mb-0" style="table-layout: fixed; width: 100%;">
+                    <thead class="text-dark text-uppercase font-weight-bold" style="background-color: #d1d5db; font-size: 0.82rem;">
+                        <tr>
+                            <th class="text-center py-2 font-weight-bold" style="width: 90px;"></th>
+
+                            {% for col in columnas %}
+                                <th scope="col" class="py-2 font-weight-bold">
+                                    {{ col.nombre }}
+                                </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for valor in valores %}
+                        <tr>
+                            <!-- Botones Modificar y Eliminar agrupados -->
+                            <td class="text-center align-middle" style="width: 90px;">
+                                <div class="d-inline-flex align-items-center justify-content-center">
+                                    <button type="button" 
+                                            class="btn btn-sm btn-light text-primary border shadow-sm mr-1" 
+                                            data-toggle="modal" 
+                                            data-target="#update_{{ nomtabla }}"  
+                                            data-id="{{ valor.id }}"  
+                                            data-nombre="{{ valor.nombre | e }}" 
+                                            data-descripcion="{{ valor.descripcion | e }}" 
+                                            title="Modificar {{ nomtabla }}">
+                                        <i class="bi bi-pencil-fill"></i>
+                                    </button>
+
+                                    {% if mostrarBtnEliminar %}
+                                    <button type="button" 
+                                            class="btn btn-sm btn-light text-danger border shadow-sm" 
+                                            data-toggle="modal" 
+                                            data-target="#delete_{{ nomtabla }}" 
+                                            data-id="{{ valor.id }}" 
+                                            data-nombre="{{ valor.nombre | e }}" 
+                                            data-descripcion="{{ valor.descripcion | e }}" 
+                                            title="Eliminar {{ nomtabla }}">
+                                        <i class="bi bi-trash-fill"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <!-- Columnas de datos dinámicas con truncado si el texto es muy extenso -->
+                            {% for clave, dato in valor.items() %}
+                                {% if not loop.first %}
+                                    <td class="text-muted align-middle text-break" style="font-size: 0.9rem;">
+                                        {% if loop.index == 2 %}
+                                            <span class="font-weight-bold text-dark">{{ dato }}</span>
+                                        {% else %}
+                                            {{ dato }}
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}

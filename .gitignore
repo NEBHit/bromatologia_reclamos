@@ -1,0 +1,20 @@
+
+
+# Entorno virtual
+venv/
+
+# Variables de entorno
+.env
+.env.*
+
+# Archivos sensibles
+*.sqlite3
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Archivos subidos / evidencias de prueba (se conserva la carpeta vacía)
+uploads/*
+!uploads/.gitkeep
+

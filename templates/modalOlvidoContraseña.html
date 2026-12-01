@@ -1,0 +1,177 @@
+{% block modalOlvido %}
+
+<div class="modal fade" id="modal_OlvidoContraseña" tabindex="-1" role="dialog" aria-labelledby="modalOlvidoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content" style="border: 1px solid var(--login-border, #e2e8f0); border-radius: 1.25rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); overflow: hidden;">
+
+      <div class="modal-header d-flex align-items-center" style="border-bottom: 1px solid var(--login-border, #e2e8f0); background-color: #f8fafc; padding: 1.25rem 1.75rem;">
+        <div>
+            <h5 class="modal-title font-weight-bold mb-0" id="modalOlvidoLabel" style="color: #1e293b;">
+                <i class="bi bi-shield-lock mr-1 text-muted"></i> RECUPERAR CONTRASEÑA
+            </h5>
+            <small class="text-muted">Enviaremos una clave provisoria a su cuenta de correo</small>
+        </div>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar" style="outline: none;">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body" style="padding: 1.75rem;">
+        <div id="modal-olvido-alert-error" class="alert alert-danger d-none py-2 px-3 mb-3 border-0 rounded-lg" style="background-color: #fee2e2; color: #991b1b; font-size: 0.875rem;">
+            <i class="bi bi-exclamation-circle-fill mr-2"></i>
+            <span id="modal-olvido-error-text"></span>
+        </div>
+        <div id="modal-olvido-alert-success" class="alert alert-success d-none py-2 px-3 mb-3 border-0 rounded-lg" style="background-color: #dcfce7; color: #166534; font-size: 0.875rem;">
+            <i class="bi bi-check-circle-fill mr-2"></i>
+            <span id="modal-olvido-success-text"></span>
+        </div>
+
+        <form id="form-olvido-clave" autocomplete="off">
+            <!-- Usuario -->
+            <div class="form-group mb-3">
+                <label for="usuarioOlvido" class="small font-weight-bold text-muted mb-1">USUARIO *</label>
+                <div class="modal-input-group">
+                    <i class="bi bi-person icon-addon"></i>
+                    <input type="text" class="form-control" name="usuarioOlvido" id="usuarioOlvido" 
+                           placeholder="Nombre de Usuario" oninput="this.value=this.value.toUpperCase()" 
+                           maxlength="100" required>
+                </div>
+            </div>
+
+            <!-- Email oficial -->
+            <div class="form-group mb-3">
+                <label for="emailOlvido" class="small font-weight-bold text-muted mb-1">CORREO ELECTRÓNICO OFICIAL *</label>
+                <div class="modal-input-group">
+                    <i class="bi bi-envelope icon-addon"></i>
+                    <input type="email" class="form-control" name="emailOlvido" id="emailOlvido" 
+                           placeholder="ejemplo@9dejulio.gov.ar" maxlength="120" required>
+                </div>
+                <small class="form-text text-muted">Ingrese su casilla de correo institucional donde recibirá la nueva contraseña provisoria.</small>
+            </div>
+
+            <!-- Captcha -->
+            <div class="form-group mb-2">
+                <label for="captcha_olvido" class="small font-weight-bold text-muted mb-1">CÓDIGO DE SEGURIDAD *</label>
+                <div class="captcha-box mb-2">
+                    <div class="captcha-img-wrapper">
+                        <img src="" id="captcha-img-olvido" alt="Código de seguridad" style="height: 60px; border-radius: 4px;">
+                    </div>
+                    <button type="button" class="btn btn-sm btn-link text-decoration-none text-muted p-0" onclick="recargarCaptchaOlvido()">
+                        <i class="bi bi-arrow-clockwise mr-1" id="captcha-olvido-refresh-icon"></i> Recargar código
+                    </button>
+                </div>
+                <input type="text" class="form-control text-center font-weight-bold letter-spacing-1" 
+                       name="captcha_olvido" id="captcha_olvido" placeholder="Ingrese el código superior" 
+                       maxlength="10" autocomplete="off" required style="height: 44px; border: 1.5px solid var(--login-border, #e2e8f0); border-radius: 0.65rem;">
+            </div>
+
+            <div class="modal-footer-custom">
+                <button type="button" class="btn btn-cancel-modal" data-dismiss="modal">
+                    <i class="bi bi-arrow-left mr-1"></i> Volver
+                </button>
+
+                <button type="button" class="btn btn-submit-modal" id="btn_solicitar_recuperacion">
+                    <i class="bi bi-send mr-1"></i>
+                    <span>Enviar contraseña</span>
+                </button>
+            </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+    function recargarCaptchaOlvido() {
+        const img = document.getElementById("captcha-img-olvido");
+        const icon = document.getElementById("captcha-olvido-refresh-icon");
+        if (icon) icon.classList.add("spin-icon");
+
+        img.src = "/captcha?t=" + new Date().getTime();
+        img.onload = () => {
+            if (icon) icon.classList.remove("spin-icon");
+        };
+    }
+
+    $('#modal_OlvidoContraseña').on('show.bs.modal', function () {
+        recargarCaptchaOlvido();
+        document.getElementById('modal-olvido-alert-error').classList.add('d-none');
+        document.getElementById('modal-olvido-alert-success').classList.add('d-none');
+        
+        const userPrincipal = document.getElementById('usuario');
+        if (userPrincipal && userPrincipal.value) {
+            document.getElementById('usuarioOlvido').value = userPrincipal.value;
+        }
+    });
+
+    document.getElementById('btn_solicitar_recuperacion').addEventListener('click', async function(e) {
+        e.preventDefault();
+
+        const usuario = document.getElementById('usuarioOlvido').value.trim();
+        const email = document.getElementById('emailOlvido').value.trim();
+        const captcha = document.getElementById('captcha_olvido').value.trim();
+
+        const alertError = document.getElementById('modal-olvido-alert-error');
+        const alertSuccess = document.getElementById('modal-olvido-alert-success');
+        const textError = document.getElementById('modal-olvido-error-text');
+        const textSuccess = document.getElementById('modal-olvido-success-text');
+        const btnSubmit = document.getElementById('btn_solicitar_recuperacion');
+
+        alertError.classList.add('d-none');
+        alertSuccess.classList.add('d-none');
+
+        if (!usuario || !email || !captcha) {
+            textError.textContent = "Por favor complete todos los campos requeridos.";
+            alertError.classList.remove('d-none');
+            return;
+        }
+
+        btnSubmit.disabled = true;
+        const originalText = btnSubmit.innerHTML;
+        btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" role="status"></span> Enviando...';
+
+        try {
+            const response = await fetch(`/recuperar-clave`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    usuario: usuario,
+                    email: email,
+                    captcha: captcha
+                })
+            });
+
+            const textResponse = await response.text();
+            let data = {};
+            try {
+                data = JSON.parse(textResponse);
+            } catch (err) {
+                throw new Error("Respuesta inválida del servidor. Código: " + response.status);
+            }
+
+            if (response.ok) {
+                textSuccess.textContent = data.mensaje;
+                alertSuccess.classList.remove('d-none');
+                setTimeout(() => {
+                    $('#modal_OlvidoContraseña').modal('hide');
+                }, 3000);
+            } else {
+                textError.textContent = data.error || "No se pudo procesar la solicitud.";
+                alertError.classList.remove('d-none');
+                recargarCaptchaOlvido();
+                document.getElementById('captcha_olvido').value = '';
+            }
+        } catch (err) {
+            textError.textContent = "Error de conexión con el servidor: " + err.message;
+            alertError.classList.remove('d-none');
+        } finally {
+            btnSubmit.disabled = false;
+            btnSubmit.innerHTML = originalText;
+        }
+    });
+</script>
+
+{% endblock modalOlvido %}
