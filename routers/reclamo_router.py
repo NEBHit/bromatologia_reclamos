@@ -27,6 +27,7 @@ from services.inspector_service import InspectorService
 
 from utils.mail import (
     enviar_notificacion_reclamo,
+    enviar_notificacion_reclamo_anonimo_interno,
     enviar_notificacion_atencion,
     enviar_notificacion_resuelto,
     enviar_notificacion_expediente
@@ -934,9 +935,16 @@ async def registrar_reclamo_vecino(
         )
                
 
-        # Enviar correo solo si no es anónimo y tiene email válido
         # --- FILTRO ANTI HEADER-INJECTION Y DISPARO DE CORREO ---
+        # Si es identificado con email válido: se envía al vecino con copia (CC) a Bromatología.
+        # Si es anónimo (o sin email válido): se envía aviso interno a Bromatología.
         # -------------------------------------------------------------
+        comercio_referencia = (
+            nuevo_reclamo.comercioNombre or nuevo_reclamo.calle
+        )
+        descripcion_correo = incidenteHecho or "Sin descripción detallada"
+        email_enviado_vecino = False
+
         if not es_anonimo_bool and emailDenunciante:
             email_limpio = emailDenunciante.strip()
             # Prevenir inyección de saltos de línea (CRLF) en cabeceras SMTP
@@ -949,9 +957,6 @@ async def registrar_reclamo_vecino(
                     f"{nomDenunciante or ''} {apeDenunciante or ''}".strip()
                     or "Vecino/a"
                 )
-                comercio_referencia = (
-                    nuevo_reclamo.comercioNombre or nuevo_reclamo.calle
-                )
 
                 background_tasks.add_task(
                     enviar_notificacion_reclamo,
@@ -959,8 +964,17 @@ async def registrar_reclamo_vecino(
                     nombre_completo=nombre_vecino,
                     nro_reclamo=nuevo_reclamo.nroReclamo,
                     comercio=comercio_referencia,
-                    descripcion=incidenteHecho or "Sin descripción detallada",
+                    descripcion=descripcion_correo,
                 )
+                email_enviado_vecino = True
+
+        if not email_enviado_vecino:
+            background_tasks.add_task(
+                enviar_notificacion_reclamo_anonimo_interno,
+                nro_reclamo=nuevo_reclamo.nroReclamo,
+                comercio=comercio_referencia,
+                descripcion=descripcion_correo,
+            )
        
         return JSONResponse(
             status_code=status.HTTP_201_CREATED,

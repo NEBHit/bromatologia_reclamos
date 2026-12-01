@@ -11,8 +11,12 @@ load_dotenv()
 # Variables de entorno
 SMTP_SERVER = os.getenv("MAIL_SERVER")
 SMTP_PORT = int(os.getenv("MAIL_PORT", 25))
-REMITENTE = os.getenv("MAIL_FROM") or os.getenv("MAIL_USERNAME") or "bromatologia@9dejulio.gov.ar"
-COPIA_A = os.getenv("MAIL_CC")
+MAIL_USERNAME = (os.getenv("MAIL_USERNAME") or "").strip()
+MAIL_PASSWORD = os.getenv("MAIL_PASSWORD") or ""
+MAIL_TLS = str(os.getenv("MAIL_TLS", "False")).strip().lower() in ("true", "1", "yes")
+MAIL_SSL = str(os.getenv("MAIL_SSL", "False")).strip().lower() in ("true", "1", "yes")
+REMITENTE = os.getenv("MAIL_FROM") or MAIL_USERNAME or "bromatologia@9dejulio.gov.ar"
+COPIA_A = (os.getenv("MAIL_CC") or "").strip()
 
 encabezadoMail = """
 <h3 style="color: #00897b; margin-top: 0; font-size: 1.15rem; text-transform: uppercase; letter-spacing: -0.01em;">
@@ -36,27 +40,49 @@ footerMail = """
 """
 
 
-def _enviar_correo_base(destinatario: str, asunto: str, cuerpo_html: str, cuerpo_plano: str):
-    """Función base reutilizable para el envío seguro vía relay interno."""
-    if not destinatario or "@" not in destinatario:
+def _enviar_correo_base(
+    destinatario: str,
+    asunto: str,
+    cuerpo_html: str,
+    cuerpo_plano: str,
+    incluir_copia: bool = True,
+):
+    """Función base reutilizable para el envío vía relay interno o SMTP autenticado."""
+    dest_limpio = (destinatario or "").strip()
+    if not dest_limpio or "@" not in dest_limpio:
         return
 
     msg = MIMEMultipart("alternative")
     msg["From"] = f"Bromatología 9 de Julio <{REMITENTE}>"
-    msg["To"] = destinatario.strip()
-    if COPIA_A and COPIA_A.strip():
-        msg["Cc"] = COPIA_A.strip()
+    msg["To"] = dest_limpio
+    if incluir_copia and COPIA_A and COPIA_A.lower() != dest_limpio.lower():
+        msg["Cc"] = COPIA_A
     msg["Subject"] = asunto
 
-    msg.attach(MIMEText(cuerpo_plano, "plain"))
-    msg.attach(MIMEText(cuerpo_html, "html"))
+    msg.attach(MIMEText(cuerpo_plano, "plain", "utf-8"))
+    msg.attach(MIMEText(cuerpo_html, "html", "utf-8"))
 
     try:
-        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=15) as server:
-            server.send_message(msg)
-        print(f" Correo enviado exitosamente a {destinatario} - Asunto: '{asunto}'")
+        smtp_cls = smtplib.SMTP_SSL if MAIL_SSL else smtplib.SMTP
+        with smtp_cls(SMTP_SERVER, SMTP_PORT, timeout=15) as server:
+            if MAIL_TLS and not MAIL_SSL:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+            if MAIL_USERNAME and MAIL_PASSWORD:
+                server.login(MAIL_USERNAME, MAIL_PASSWORD)
+
+            rechazados = server.send_message(msg)
+
+        if rechazados:
+            print(
+                f" [ADVERTENCIA SMTP] Algunos destinatarios fueron rechazados para '{asunto}': {rechazados}"
+            )
+        else:
+            cc_info = f" (CC: {COPIA_A})" if ("Cc" in msg) else ""
+            print(f" Correo enviado exitosamente a {dest_limpio}{cc_info} - Asunto: '{asunto}'")
     except Exception as e:
-        print(f" Error al enviar correo SMTP a {destinatario}: {e}")
+        print(f" Error al enviar correo SMTP a {dest_limpio}: {e}")
 
 
 # =========================================================================
@@ -121,6 +147,70 @@ def enviar_notificacion_reclamo(
     )
 
     _enviar_correo_base(destinatario, asunto, body, cuerpo_plano)
+
+
+def enviar_notificacion_reclamo_anonimo_interno(
+    nro_reclamo: str,
+    comercio: str,
+    descripcion: str,
+):
+    """Notificación interna a Bromatología cuando ingresa un reclamo anónimo."""
+    destino_interno = COPIA_A or REMITENTE
+    if not destino_interno:
+        return
+
+    comercio = html.escape(comercio or "")
+    descripcion = html.escape(descripcion or "")
+
+    asunto = f"Nuevo Reclamo Anónimo Recibido - N° {nro_reclamo}"
+
+    body = f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; color: #1e293b; background-color: #f8fafc; padding: 20px; margin: 0;">
+        <div style="max-width: 540px; margin: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+            {encabezadoMail}
+
+            <p style="font-size: 1rem; line-height: 1.5; margin-top: 0; color: #0f766e; font-weight: bold;">
+                Se ha registrado un nuevo reclamo ANÓNIMO desde el portal web municipal.
+            </p>
+
+            <div style="background-color: #f1f5f9; border-left: 4px solid #64748b; padding: 14px 16px; margin: 20px 0; border-radius: 4px;">
+                <p style="margin: 0; font-size: 1.1em; color: #1e293b;">
+                    <strong>Número de Reclamo:</strong> <span style="color: #0d6efd; font-weight: bold;">{nro_reclamo}</span>
+                </p>
+                <p style="margin: 6px 0 0 0; font-size: 0.85rem; color: #475569;">
+                    Modalidad: <strong>Denuncia Anónima</strong> (sin datos de contacto del denunciante)
+                </p>
+            </div>
+
+            <p style="font-size: 0.95rem; margin: 8px 0;"><strong>Comercio / Lugar:</strong> {comercio}</p>
+            <p style="font-size: 0.95rem; margin: 8px 0;"><strong>Detalle denunciado:</strong> {descripcion}</p>
+
+            <p style="font-size: 0.85rem; color: #64748b; margin-top: 20px; line-height: 1.4;">
+                Ingrese al panel interno de Bromatología para revisar los detalles, evidencias adjuntas y asignar un inspector.
+            </p>
+
+            {footerMail}
+        </div>
+    </body>
+    </html>
+    """
+
+    cuerpo_plano = (
+        f"Se ha registrado un nuevo reclamo ANÓNIMO en el sistema.\n\n"
+        f"Número de Reclamo: {nro_reclamo}\n"
+        f"Comercio/Lugar: {comercio}\n"
+        f"Detalle: {descripcion}\n\n"
+        f"Ingrese al panel interno de Bromatología para su seguimiento."
+    )
+
+    _enviar_correo_base(
+        destinatario=destino_interno,
+        asunto=asunto,
+        cuerpo_html=body,
+        cuerpo_plano=cuerpo_plano,
+        incluir_copia=False,
+    )
 
 
 # =========================================================================
@@ -256,7 +346,7 @@ def enviar_notificacion_resuelto(
             </div>
 
             <p style="font-size: 0.85rem; color: #64748b; margin-top: 20px; line-height: 1.4;">
-                Este trámite se encuentra finalizado y cerrado administrativamente en el sistema. Agradecemos su colaboración y compromiso con la salud comunitaria de nuestra ciudad.
+                El tramite se encuentra finalizado. Agradecemos su compromiso.
             </p>
 
             <p style="font-size: 0.8em; color: #94a3b8; text-align: center; margin-top: 25px; margin-bottom: 0;">
