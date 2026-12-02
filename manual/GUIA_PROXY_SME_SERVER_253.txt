@@ -1,0 +1,119 @@
+================================================================================
+GUIA RAPIDA: PUBLICAR UN PROYECTO INTERNO (172.16.0.230) EN INTERNET (HTTPS)
+MEDIANTE PROXY INVERSO EN SME SERVER 11 (172.16.0.253 - 9dejulio.gov.ar)
+================================================================================
+
+Esta guia sirve para publicar cualquier sistema que corra en el servidor interno
+server-apps (172.16.0.230:PUERTO) bajo una URL publica segura:
+    https://9dejulio.gov.ar/NOMBRE_PROYECTO
+
+--------------------------------------------------------------------------------
+PASO 1: CONECTARSE AL SME SERVER (172.16.0.253)
+--------------------------------------------------------------------------------
+Opcion A - Con PuTTY (ya configurado sin clave):
+  1. Abrir PuTTY.
+  2. Hacer doble clic en la sesion guardada: SME-253
+     (Host: nidia@172.16.0.253 | Clave: C:\Users\nidia\.ssh\id_rsa.ppk)
+
+Opcion B - Desde PowerShell o terminal de Antigravity:
+  ssh nidia@172.16.0.253
+
+Una vez adentro ([nidia@mail ~]$), pasar a usuario root:
+  sudo su -
+  (Ingresar tu contraseña de cuenta nidia y presionar Enter -> cambia a [root@mail ~]$)
+
+--------------------------------------------------------------------------------
+PASO 2: CREAR EL PROXY INVERSO PARA UN NUEVO PROYECTO
+--------------------------------------------------------------------------------
+Reemplazar en los comandos:
+  - NOMBRE_PROYECTO : nombre corto sin espacios ni tildes (ej: omic_denuncias)
+  - PUERTO          : puerto donde corre la app en 172.16.0.230 (ej: 8015)
+  - DESCRIPCION     : texto descriptivo del sistema
+
+Ejecutar como root ([root@mail ~]#):
+
+  db accounts set NOMBRE_PROYECTO ProxyPass
+  db accounts setprop NOMBRE_PROYECTO Target http://172.16.0.230:PUERTO
+  db accounts setprop NOMBRE_PROYECTO Description "DESCRIPCION DEL PROYECTO"
+  db accounts setprop NOMBRE_PROYECTO HTTP on
+  db accounts setprop NOMBRE_PROYECTO HTTPS on
+  expand-template /etc/httpd/conf/httpd.conf
+  signal-event smeserver-apache-update
+
+Verificar que quedo bien creado:
+
+  db accounts show NOMBRE_PROYECTO
+
+NOTA IMPORTANTE (SME Server 11):
+  El evento correcto para reiniciar/recargar Apache es:
+      signal-event smeserver-apache-update
+  (En versiones viejas se llamaba e-smith-apache-update, pero en el 253 NO existe).
+
+--------------------------------------------------------------------------------
+EJEMPLO REAL (RECLAMOS DE BROMATOLOGIA - PUERTO 8011)
+--------------------------------------------------------------------------------
+  db accounts set bromatologia_reclamos ProxyPass
+  db accounts setprop bromatologia_reclamos Target http://172.16.0.230:8011
+  db accounts setprop bromatologia_reclamos Description "Reclamos de Bromatologia"
+  db accounts setprop bromatologia_reclamos HTTP on
+  db accounts setprop bromatologia_reclamos HTTPS on
+  expand-template /etc/httpd/conf/httpd.conf
+  signal-event smeserver-apache-update
+
+URL publica resultante:
+  https://9dejulio.gov.ar/bromatologia_reclamos/reclamoVecino
+
+--------------------------------------------------------------------------------
+PASO 3: PROBAR Y CERRAR SESION
+--------------------------------------------------------------------------------
+1. Abrir en Chrome: https://9dejulio.gov.ar/NOMBRE_PROYECTO/
+2. Para salir de forma segura en PuTTY:
+     exit   (sale de root a nidia)
+     exit   (cierra la conexion SSH)
+
+--------------------------------------------------------------------------------
+COMANDOS UTILES DE CONSULTA Y MANTENIMIENTO (como root en 172.16.0.253)
+--------------------------------------------------------------------------------
+- Ver TODOS los ProxyPass activos en el servidor:
+    db accounts show | grep -B1 -A6 ProxyPass
+
+- Ver la configuracion de un proyecto puntual:
+    db accounts show NOMBRE_PROYECTO
+
+- Ver como quedo escrito en Apache (/etc/httpd/conf/httpd.conf):
+    grep -n -C 4 "NOMBRE_PROYECTO" /etc/httpd/conf/httpd.conf
+
+- Cambiar el puerto de un proyecto ya creado:
+    db accounts setprop NOMBRE_PROYECTO Target http://172.16.0.230:NUEVO_PUERTO
+    expand-template /etc/httpd/conf/httpd.conf
+    signal-event smeserver-apache-update
+
+- Restringir acceso SOLO a red interna (opcional, NO usar si es para vecinos):
+    db accounts setprop NOMBRE_PROYECTO ValidFrom 172.16.0.0/24
+    expand-template /etc/httpd/conf/httpd.conf
+    signal-event smeserver-apache-update
+
+- Eliminar un ProxyPass (si te equivocaste o das de baja un sistema):
+    db accounts delete NOMBRE_PROYECTO
+    expand-template /etc/httpd/conf/httpd.conf
+    signal-event smeserver-apache-update
+
+--------------------------------------------------------------------------------
+RECORDATORIOS PARA TUS PROYECTOS PYTHON / PHP
+--------------------------------------------------------------------------------
+1. Rutas relativas (MUY IMPORTANTE):
+   Como el sistema queda publicado en una subcarpeta:
+       https://9dejulio.gov.ar/NOMBRE_PROYECTO/...
+   El proyecto Python/HTML debe respetar el prefijo /NOMBRE_PROYECTO en sus
+   formularios (action), llamadas fetch(), redirecciones y archivos /static/.
+
+2. En el archivo PHP de la web municipal (iframe):
+   Apuntar el iframe directamente a:
+       https://9dejulio.gov.ar/NOMBRE_PROYECTO/ruta_formulario
+   Al estar en el mismo dominio (9dejulio.gov.ar), no hay bloqueos de cookies
+   ni de iframe. Si usa mapa con GPS, agregar allow="geolocation" al <iframe>.
+
+3. En 172.16.0.230 (server-apps):
+   La aplicacion Python debe correr escuchando en 0.0.0.0 (no solo 127.0.0.1),
+   por ejemplo: uvicorn app:app --host 0.0.0.0 --port PUERTO
+================================================================================
