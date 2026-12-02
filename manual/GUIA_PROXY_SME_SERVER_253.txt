@@ -116,4 +116,13 @@ RECORDATORIOS PARA TUS PROYECTOS PYTHON / PHP
 3. En 172.16.0.230 (server-apps):
    La aplicacion Python debe correr escuchando en 0.0.0.0 (no solo 127.0.0.1),
    por ejemplo: uvicorn app:app --host 0.0.0.0 --port PUERTO
+
+4. Envio de correos a cuentas externas (Gmail, Hotmail, Yahoo, etc.) sin clave:
+   En el archivo .env del proyecto en 172.16.0.230 usar:
+       MAIL_SERVER=172.16.0.253
+       MAIL_PORT=25
+       MAIL_TLS=False
+       MAIL_SSL=False
+   (El servidor 172.16.0.253 permite relay saliente a cuentas externas sin clave
+   desde 172.16.0.230; en cambio 172.16.0.249 solo acepta cuentas @9dejulio.gov.ar).
 ================================================================================
