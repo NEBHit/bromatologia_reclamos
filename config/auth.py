@@ -10,6 +10,9 @@ PUBLIC_PATHS = (
     "/captcha-refresh",
     "/cambiar-clave",
     "/reclamoVecino",
+    "/reclamos/captcha-code",
+    "/reclamos/reclamoVecino",
+    "/reclamos/exito",
     "/recuperar-clave",
 )
 
