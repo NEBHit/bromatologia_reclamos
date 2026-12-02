@@ -71,10 +71,7 @@
 
         <!-- Acciones -->
         <div class="d-grid gap-2 col-md-10 mx-auto">
-            <a id="btnOtroReclamo" href="/reclamoVecino" class="btn btn-outline-primary py-2">
-                <i class="bi bi-plus-circle me-1"></i> Iniciar otro Reclamo
-            </a>
-            <a id="btnVolverInicio" href="/indexPpal" class="btn btn-light border py-2 text-secondary">
+            <a id="btnVolverInicio" href="/bromatologia.php" target="_top" class="btn btn-primary py-2">
                 <i class="bi bi-house me-1"></i> Volver al Inicio
             </a>
         </div>
@@ -82,13 +79,16 @@
 
     <script>
         const BASE_PATH = window.location.pathname.replace(/\/reclamos\/exito\/?$/, '');
-        const btnOtro = document.getElementById('btnOtroReclamo');
-        if (btnOtro) {
-            btnOtro.href = `${BASE_PATH}/reclamoVecino`;
-        }
         const btnVolver = document.getElementById('btnVolverInicio');
-        if (btnVolver && window.self === window.top) {
-            btnVolver.href = BASE_PATH ? '/bromatologia.php' : '/indexPpal';
+
+        if (btnVolver) {
+            if (window.self !== window.top || BASE_PATH) {
+                btnVolver.href = '/bromatologia.php';
+                btnVolver.target = '_top';
+            } else {
+                btnVolver.href = '/indexPpal';
+                btnVolver.removeAttribute('target');
+            }
         }
 
         if (window.self !== window.top) {
